@@ -68,6 +68,35 @@ public final class AntiAlt {
         return address instanceof Inet6Address ? Arrays.copyOf(raw, IPV6_PREFIX_BYTES) : raw;
     }
 
+    /**
+     * Zda adresa patří do výjimek z limitu IP ({@code anti_alt.ip_bypass}): IPv4 přesně, IPv6 podle /64 (stejně
+     * jako hash). Položka je IP literál, za ní smí být mezera a poznámka; jiné položky se přeskočí (žádné DNS).
+     */
+    public static boolean ipBypassed(java.util.Collection<String> entries, InetAddress address) {
+        if (address == null || entries == null || entries.isEmpty()) return false;
+        byte[] want = significantBytes(address);
+        boolean v6 = address instanceof Inet6Address;
+        for (String raw : entries) {
+            InetAddress e = parseLiteral(raw);
+            if (e != null && (e instanceof Inet6Address) == v6 && Arrays.equals(significantBytes(e), want)) return true;
+        }
+        return false;
+    }
+
+    /** IP literál z položky configu (text do první mezery), jinak null. */
+    public static InetAddress parseLiteral(String raw) {
+        if (raw == null) return null;
+        String s = raw.strip();
+        int sp = s.indexOf(' ');
+        if (sp >= 0) s = s.substring(0, sp);
+        if (s.isEmpty() || !s.matches("[0-9A-Fa-f.:]+") || !(s.contains(".") || s.contains(":"))) return null;
+        try {
+            return InetAddress.ofLiteral(s);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
     /** HMAC-SHA256 adresy se solí, hex. Null pro null adresu. */
     public static String hashIp(String saltBase64, InetAddress address) {
         if (address == null) return null;

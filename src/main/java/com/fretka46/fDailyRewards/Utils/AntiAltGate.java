@@ -46,7 +46,9 @@ public final class AntiAltGate {
             InetSocketAddress sock = player.getAddress();
             InetAddress addr = sock == null ? null : sock.getAddress();
             if (addr == null) Log.warning("Brána proti altům: hráč " + player.getName() + " nemá známou IP, limit IP se neuplatní.");
-            else hash = AntiAlt.hashIp(plugin.ipSalt(), addr);
+            else if (!AntiAlt.ipBypassed(plugin.getConfig().getStringList("anti_alt.ip_bypass"), addr))
+                hash = AntiAlt.hashIp(plugin.ipSalt(), addr);
+            // IP ve výjimkách: limit účtů na IP se neuplatní (hash null), odehraný čas platí dál
         }
         long minutes = s.playtimeOn() ? player.getStatistic(Statistic.PLAY_ONE_MINUTE) / 1200L : 0L;
         return new AntiAlt.Context(hash, minutes, bypass);

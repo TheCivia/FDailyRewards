@@ -179,6 +179,9 @@ anti_alt:
   max_accounts_per_ip: 0
   # Kolik minut musí mít účet odehráno (statistika serveru), než si může odměnu vyzvednout.
   min_playtime_minutes: 0
+  # Sítě bez limitu účtů na IP (domácnost s víc hráči). Odehraný čas platí dál. IPv6 platí pro celé /64.
+  # Za IP smí být mezera a poznámka, např. "1.2.3.4 Novák". Platí po /fdailyrewardsadmin reload.
+  ip_bypass: []
 # Vlastní texty zamítnutí (bez klíče platí výchozí z pluginu). {max}, {minutes}, {left}
 #anti_alt_ip_limit: "..."
 #anti_alt_playtime: "..."

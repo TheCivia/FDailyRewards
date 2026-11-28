@@ -225,4 +225,17 @@ class AntiAltTest {
         assertEquals("1h", AntiAlt.formatMinutes(60));
         assertEquals("1h 5m", AntiAlt.formatMinutes(65));
     }
+
+    // ------------------------------------------------------------------ ip_bypass
+
+    @Test
+    void ipBypassMatchesListedAddresses() throws Exception {
+        java.util.List<String> list = java.util.List.of("10.0.0.5 Novák", "2001:db8:1:2::1", "neni-ip", "");
+        assertTrue(AntiAlt.ipBypassed(list, java.net.InetAddress.ofLiteral("10.0.0.5")));
+        assertFalse(AntiAlt.ipBypassed(list, java.net.InetAddress.ofLiteral("10.0.0.6")));
+        assertTrue(AntiAlt.ipBypassed(list, java.net.InetAddress.ofLiteral("2001:db8:1:2:ffff::9")));   // stejné /64
+        assertFalse(AntiAlt.ipBypassed(list, java.net.InetAddress.ofLiteral("2001:db8:1:3::1")));
+        assertFalse(AntiAlt.ipBypassed(java.util.List.of(), java.net.InetAddress.ofLiteral("10.0.0.5")));
+        assertNull(AntiAlt.parseLiteral("example.com"));
+    }
 }
