@@ -26,7 +26,8 @@ public final class Messages {
     }
 
     public static void sendMessage(CommandSender to, String message) {
-        to.sendMessage(MINI_MESSAGE.deserialize(prefix() + " " + message));
+        // hover v rámečku menu z packu (show_text by klient kreslil vanilla)
+        to.sendMessage(MenuHover.apply(MINI_MESSAGE.deserialize(prefix() + " " + message)));
     }
 
     /** Hodnota z uživatelského vstupu (jméno hráče) do MiniMessage bez interpretace značek. */
