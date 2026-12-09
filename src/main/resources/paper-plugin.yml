@@ -1,7 +1,7 @@
 name: FDailyRewards
 version: '${version}'
 main: com.fretka46.fDailyRewards.FDailyRewards
-api-version: '26.3'
+api-version: '26.4'
 authors: [ fretka46 ]
 prefix: FDailyRewards
 description: Daily rewards plugin for TheCivia
