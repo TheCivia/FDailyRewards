@@ -322,7 +322,9 @@ public final class DailyDialog implements Listener {
             Component pas = hoverKaret(st, v);
             radky.add(Component.text().append(banner(st, v)).append(pas).build());
             for (int i = 0; i < cfg().getInt("radku-pod-bannerem", 11); i++) radky.add(pas);
+            radky.add(Component.space());
             radky.add(popiskyBanneru(st, v));
+            radky.add(Component.space());
         } else radky.add(Component.space());
         cesty(st, radky);
         radky.add(Component.space());
@@ -387,10 +389,18 @@ public final class DailyDialog implements Listener {
         int od = 0;
         for (int i = 0; i < pol.size(); i++) {
             int doX = i + 1 < pol.size() ? (pol.get(i).x() + pol.get(i + 1).x()) / 2 : 448;
-            if (doX > od) r.append(art(mezera(doX - od)).hoverEvent(tip(tipVylohy(st, pol.get(i)))).clickEvent(klikEvent("mesic")));
+            if (doX > od) r.append(art(plocha(doX - od)).hoverEvent(tip(tipVylohy(st, pol.get(i)))).clickEvent(klikEvent("mesic")));
             od = Math.max(od, doX);
         }
         return r.append(art(mezera(224 - od))).build();
+    }
+
+    /** Neviditelná plocha šířky w pro hover (glyf U+E173 s posunem 9, zbytek mezerou). */
+    private static String plocha(int w) {
+        StringBuilder sb = new StringBuilder();
+        int n = w / 9;
+        for (int i = 0; i < n; i++) sb.append('\uE173');
+        return sb.append(mezera(w - n * 9)).toString();
     }
 
     private Component popiskyBanneru(Stav st, MonthVyloha v) {
