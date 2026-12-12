@@ -451,7 +451,9 @@ public final class DailyDialog implements Listener {
             for (int d = okno[0]; d <= okno[1]; d++) {
                 boolean jeTu = st.cm().getRewardForDay(d) != null && st.vip(d) == vipDraha;
                 String s = jeTu ? st.stavDne(d) : "prazdna";
-                Component c = art(String.valueOf(DEN.get(draha + "/" + s)) + mezera(-1));
+                // posun pera = poslední neprůhledný sloupec + 2 (klient průhledné sloupce vpravo nepočítá):
+                // dlaždice "dnes" má záři přes celých 26 px (posun 27), ostatní mají 2 px průhledný okraj (posun 25)
+                Component c = art(String.valueOf(DEN.get(draha + "/" + s)) + mezera(s.equals("dnes") ? -1 : 1));
                 if (jeTu) c = dlazdiceAkce(c, st, d, s);
                 dlazdice.append(c);
             }
@@ -651,6 +653,8 @@ public final class DailyDialog implements Listener {
         int tx = x0 + (st.naRade() - 1) * krok + krok / 2 - 3;
         cisla.append(art(mezera(tx) + DNES + mezera(-tx - 8)));
         radky.add(cisla.build());
+        // mini dlaždice (ascent 10) přesahují 3 px nad svůj řádek a uřízly by čísla
+        radky.add(Component.space());
 
         for (String draha : List.of("zdarma", "pass", "aura")) {
             var r = Component.text();
