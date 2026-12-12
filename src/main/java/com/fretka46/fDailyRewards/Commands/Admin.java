@@ -381,6 +381,21 @@ public final class Admin {
         });
     }
 
+    /** Otevře hráči denní odměny (dialog, s dialog.enabled: false chest menu); jen online hráč. */
+    public static int OpenExecutor(CommandContext<CommandSourceStack> ctx, String stranka, String zdroj) {
+        return run(ctx, "fdailyrewards.admin.open", null, sender -> {
+            org.bukkit.entity.Player p = Bukkit.getPlayerExact(arg(ctx, "player"));
+            if (p == null) {
+                Messages.sendMessage(sender, "Hráč " + Messages.escape(arg(ctx, "player")) + " není online.");
+                return 0;
+            }
+            String s = "mesic".equalsIgnoreCase(stranka) ? "mesic" : "hlavni";
+            String z = zdroj == null ? "prikaz" : zdroj.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+            MainCommand.openFor(p, s, z.isEmpty() ? "prikaz" : z);
+            return 1;
+        });
+    }
+
     private static String monthRange(List<YearMonth> months) {
         if (months.isEmpty()) return "-";
         return months.size() == 1 ? months.get(0).toString() : months.get(0) + " až " + months.get(months.size() - 1);

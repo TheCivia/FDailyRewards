@@ -36,6 +36,7 @@ public final class FDailyRewards extends JavaPlugin {
     private volatile RewardService rewards;
     private PreviewService preview;
     private PapiExpansion papi;
+    private com.fretka46.fDailyRewards.UI.DailyDialog dialog;
     private volatile String ipSalt;
     private final AtomicBoolean monthReloadScheduled = new AtomicBoolean();
 
@@ -49,6 +50,8 @@ public final class FDailyRewards extends JavaPlugin {
     public TimeService time() { return time; }
     public RewardService rewards() { return rewards; }
     public PreviewService preview() { return preview; }
+    /** dialog denních odměn (zapíná dialog.enabled, jinak chest menu) */
+    public com.fretka46.fDailyRewards.UI.DailyDialog dialog() { return dialog; }
     /** Sůl hashe IP (brána proti altům), načtená z DB při startu; reload ji nemění. */
     public String ipSalt() { return ipSalt; }
 
@@ -82,6 +85,8 @@ public final class FDailyRewards extends JavaPlugin {
 
         var manager = getServer().getPluginManager();
         manager.registerEvents(new MenuListener(), this);
+        dialog = new com.fretka46.fDailyRewards.UI.DailyDialog(this);
+        manager.registerEvents(dialog, this);
         manager.registerEvents(new LoginListener(), this);
         manager.registerEvents(new LeftListener(), this);
 

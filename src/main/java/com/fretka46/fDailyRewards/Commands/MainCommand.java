@@ -15,7 +15,14 @@ public class MainCommand {
             sender.sendMessage("This command can only be used by players.");
             return 0;
         }
-        Menu.openFor(player);
+        openFor(player, "hlavni", "prikaz");
         return 1;
+    }
+
+    /** Dialog (dialog.enabled), jinak chest menu jako dřív. */
+    public static void openFor(Player player, String stranka, String zdroj) {
+        var plugin = com.fretka46.fDailyRewards.FDailyRewards.get();
+        if (plugin.dialog() != null && plugin.dialog().enabled()) plugin.dialog().open(player, stranka, zdroj);
+        else Menu.openFor(player);
     }
 }
