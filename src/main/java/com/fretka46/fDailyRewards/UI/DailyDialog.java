@@ -565,19 +565,30 @@ public final class DailyDialog implements Listener {
         a.append(art(mezera(levy) + (st.login() ? RAMECEK_LOGIN : RAMECEK_LOGIN_NE) + mezera(-SIRKA_RAMECKU - 1 - levy)
                 + mezera(pravy) + (st.premium() ? RAMECEK_PREMIUM : RAMECEK_PREMIUM_NE) + mezera(-SIRKA_RAMECKU - 1 - pravy)));
         Component c;
+        plochyRamecku(a, levy, pravy, tipL, tipP, kL, kP);
         c = mm(l1).hoverEvent(tipL).clickEvent(kL);
         umisti(a, levy + 7, c, sirka(c));
         c = mm(p1).hoverEvent(tipP).clickEvent(kP);
         umisti(a, pravy + 7, c, sirka(c));
         radky.add(a.build());
         var b = Component.text();
+        plochyRamecku(b, levy, pravy, tipL, tipP, kL, kP);
         c = mm(l2).hoverEvent(tipL).clickEvent(kL);
         umisti(b, levy + 7, c, sirka(c));
         c = mm(p2).hoverEvent(tipP).clickEvent(kP);
         umisti(b, pravy + 7, c, sirka(c));
         radky.add(b.build());
-        // rámeček (32 px) přesahuje druhý řádek textu o 9 px
-        radky.add(Component.space());
+        // rámeček (32 px) přesahuje druhý řádek textu o 9 px; i tenhle řádek nese hover rámečků
+        var k = Component.text();
+        plochyRamecku(k, levy, pravy, tipL, tipP, kL, kP);
+        radky.add(k.build());
+    }
+
+    /** Neviditelné plochy přes celou šířku obou rámečků passů, aby hover a klik fungovaly všude v rámečku. */
+    private void plochyRamecku(net.kyori.adventure.text.TextComponent.Builder r, int levy, int pravy,
+                               HoverEvent<?> tipL, HoverEvent<?> tipP, ClickEvent kL, ClickEvent kP) {
+        umisti(r, levy, art(plocha(SIRKA_RAMECKU)).hoverEvent(tipL).clickEvent(kL), SIRKA_RAMECKU);
+        umisti(r, pravy, art(plocha(SIRKA_RAMECKU)).hoverEvent(tipP).clickEvent(kP), SIRKA_RAMECKU);
     }
 
     private List<Component> tipPassu(Stav st, boolean login, int vipDnu) {
