@@ -26,14 +26,14 @@ import java.util.TreeMap;
  */
 public final class ConfigManager {
     private record Snapshot(YearMonth month, Map<Integer, DailyRewardDay> byDay, List<DailyRewardDay> custom,
-                            Map<String, DailyRewardItem> templates, RewardCatalog catalog, MonthPreview preview) {}
+                            Map<String, DailyRewardItem> templates, RewardCatalog catalog, MonthPreview preview, MonthVyloha vyloha) {}
 
     private static final String[] TEMPLATE_KEYS = {
             "reward_claimed_item", "reward_claimed_item_vip", "reward_claim_available_item", "reward_claim_available_item_vip"
     };
 
     private final JavaPlugin plugin;
-    private volatile Snapshot snapshot = new Snapshot(null, Map.of(), List.of(), Map.of(), new RewardCatalog(Map.of()), MonthPreview.EMPTY);
+    private volatile Snapshot snapshot = new Snapshot(null, Map.of(), List.of(), Map.of(), new RewardCatalog(Map.of()), MonthPreview.EMPTY, MonthVyloha.EMPTY);
 
     public ConfigManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -61,6 +61,11 @@ public final class ConfigManager {
 
     public MonthPreview preview() {
         return snapshot.preview;
+    }
+
+    /** výloha měsíce pro dialog; bez sekce {@link MonthVyloha#EMPTY} (dialog bez banneru) */
+    public MonthVyloha vyloha() {
+        return snapshot.vyloha;
     }
 
     public YearMonth loadedMonth() {
@@ -145,7 +150,8 @@ public final class ConfigManager {
         Map<Integer, Boolean> vipByDay = new LinkedHashMap<>();
         byDay.forEach((d, r) -> vipByDay.put(d, r.vip()));
         snapshot = new Snapshot(month, Collections.unmodifiableMap(byDay), List.copyOf(custom),
-                Collections.unmodifiableMap(templates), new RewardCatalog(vipByDay), readPreview(cfg.getConfigurationSection("preview")));
+                Collections.unmodifiableMap(templates), new RewardCatalog(vipByDay), readPreview(cfg.getConfigurationSection("preview")),
+                readVyloha(cfg.getConfigurationSection("vyloha")));
         Log.info("Načteno " + byDay.size() + " dní odměn z " + file.getName() + ".");
     }
 
@@ -156,6 +162,29 @@ public final class ConfigManager {
         ConfigurationSection n = sec.getConfigurationSection("names");
         if (n != null) for (String k : n.getKeys(false)) names.put(k.toLowerCase(java.util.Locale.ROOT), n.getString(k, ""));
         return new MonthPreview(names, sec.getStringList("commands"));
+    }
+
+    /** Sekce {@code vyloha} měsíčního souboru; bez ní nebo s neúplným bannerem {@link MonthVyloha#EMPTY}. */
+    public static MonthVyloha readVyloha(ConfigurationSection sec) {
+        if (sec == null) return MonthVyloha.EMPTY;
+        String b = sec.getString("banner", ""), bp = sec.getString("banner-pass", "");
+        if (b.length() < 2) return MonthVyloha.EMPTY;
+        List<MonthVyloha.Polozka> polozky = new ArrayList<>();
+        for (Map<?, ?> m : sec.getMapList("polozky")) {
+            Object dny = m.get("dny");
+            List<Integer> d = new ArrayList<>();
+            if (dny instanceof List<?> l) for (Object o : l) if (o instanceof Number n) d.add(n.intValue());
+            List<String> popis = new ArrayList<>();
+            if (m.get("popis") instanceof List<?> l) for (Object o : l) popis.add(String.valueOf(o));
+            Object x = m.get("x");
+            polozky.add(new MonthVyloha.Polozka(str(m.get("ikonka")), str(m.get("nazev")), str(m.get("typ")),
+                    x instanceof Number n ? n.intValue() : 224, d, popis));
+        }
+        return new MonthVyloha(b, bp.length() < 2 ? b : bp, polozky);
+    }
+
+    private static String str(Object o) {
+        return o == null ? "" : String.valueOf(o);
     }
 
     public static Integer parseDay(String key) {

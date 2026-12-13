@@ -185,3 +185,41 @@ anti_alt:
 # Vlastní texty zamítnutí (bez klíče platí výchozí z pluginu). {max}, {minutes}, {left}
 #anti_alt_ip_limit: "..."
 #anti_alt_playtime: "..."
+
+# Dialog denních odměn místo chest menu (od 1.5.0, vault Projekty/FDailyRewards/NAVRH-daily-dialog-2026-12-12).
+# Potřebuje pack s fonty thecivia:denni_odmeny a denni_odmeny_pozadi (skripty/denni_odmeny_dialog_pack.py).
+# false = chest menu jako dřív. Texty dialogu mají výchozí hodnoty v pluginu, přepsat jdou v dialog.texty.<klíč>.
+dialog:
+  enabled: false
+  font: "thecivia:denni_odmeny"
+  font-pozadi: "thecivia:denni_odmeny_pozadi"
+  font-nadpisu: "thecivia:vip_nadpis_zlaty"
+  tooltip-styl: "minecraft:thecivia/special"
+  # kolik dní kolem dneška ukazuje hlavní obrazovka (dnešek je čtvrtý zleva)
+  okno-dni: 11
+  # prázdné řádky pod bannerem měsíce (banner 108 px)
+  radku-pod-bannerem: 11
+  premium:
+    pravo: "survival.login.tokeny"
+    denne: 10
+    zbyva-placeholder: "%civiarank_premium_left%"
+  # Tlačítko na web podle passů hráče: nic = kombo, jen Login Pass = premium, jen Premium Pass = login, oba = Prodloužit passy.
+  obchod:
+    kombo:
+      nazev: "Premium + Login Pass"
+      cena: "7,50 €"
+      url: "https://thecivia.net/obchod/doublepass?zdroj=daily"
+    premium:
+      nazev: "Premium Pass"
+      cena: "4 €"
+      url: "https://thecivia.net/obchod/premium-pass?zdroj=daily"
+    login:
+      nazev: "Login Pass"
+      cena: "5 €"
+      url: "https://thecivia.net/obchod/login-pass?zdroj=daily"
+  # Přesné měření kliku na web (daily.pass_klik): tlačítko nejdřív ukáže potvrzení na serveru, hráč klikne jednou navíc.
+  mereni-koupe: false
+  # VIP dialog CiviaRanku (zdroj menu; daily zatím CiviaRank nezná a zapsal by jine)
+  prodlouzit-prikaz: "civiarankadmin vip %player% passy menu"
+  detail-login-prikaz: "civiarankadmin vip %player% login menu"
+  detail-premium-prikaz: "civiarankadmin vip %player% premium menu"

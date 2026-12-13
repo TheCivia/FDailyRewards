@@ -72,7 +72,7 @@ public class MenuListener implements Listener {
         holder.render();
     }
 
-    private static String messageKey(Reason reason) {
+    static String messageKey(Reason reason) {
         return switch (reason) {
             case ALREADY_CLAIMED -> "reward_already_claimed";
             case VIP_ONLY -> "reward_vip_only";

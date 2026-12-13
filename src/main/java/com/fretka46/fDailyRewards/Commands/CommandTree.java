@@ -31,7 +31,7 @@ public final class CommandTree {
 
     private static final String[] ADMIN_PERMISSIONS = {
             "resetday", "setday", "giftday", "giftnext", "checkday", "unlockmissed", "setvip", "givepass", "removepass",
-            "passinfo", "pending", "preview"
+            "passinfo", "pending", "preview", "open"
     };
 
     /** Podpříkaz vidí (i v tab-complete) jen ten, kdo na něj má právo; executor právo kontroluje znovu. */
@@ -87,6 +87,14 @@ public final class CommandTree {
                         .then(Commands.argument("month", IntegerArgumentType.integer(200001, 209912))
                                 .executes(ctx -> Admin.RemovePassExecutor(ctx, true)))))
                 .then(sub("passinfo").then(player().executes(Admin::PassInfoExecutor)))
+                // otevření pro hráče (NPC, hologram, klik ve zprávě, menu G): /fdailyrewardsadmin open <hráč> [hlavni|mesic] [zdroj]
+                .then(sub("open").then(player().executes(ctx -> Admin.OpenExecutor(ctx, null, null))
+                        .then(Commands.argument("stranka", StringArgumentType.word())
+                                .suggests((c, b) -> { b.suggest("hlavni"); b.suggest("mesic"); return b.buildFuture(); })
+                                .executes(ctx -> Admin.OpenExecutor(ctx, StringArgumentType.getString(ctx, "stranka"), null))
+                                .then(Commands.argument("zdroj", StringArgumentType.word())
+                                        .executes(ctx -> Admin.OpenExecutor(ctx, StringArgumentType.getString(ctx, "stranka"),
+                                                StringArgumentType.getString(ctx, "zdroj")))))))
                 .then(sub("preview").executes(ctx -> Admin.PreviewExecutor(ctx, false))
                         .then(Commands.literal("apply").executes(ctx -> Admin.PreviewExecutor(ctx, true))))
                 // zpětně kompatibilní názvy (obě pod právem setvip)
