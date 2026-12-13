@@ -373,8 +373,9 @@ public final class DailyDialog implements Listener {
         StringBuilder sb = new StringBuilder(mezera(-224)).append(z.charAt(0)).append(mezera(-1)).append(z.charAt(1)).append(mezera(-225));
         for (MonthVyloha.Polozka pol : v.polozky()) {
             boolean ma = !pol.dny().isEmpty() && pol.dny().stream().allMatch(d -> st.claim().claimedDays().contains(d));
-            Character ch = ma ? FAJFKA : !st.login() ? ZAMEK : null;
-            if (ch == null) continue;
+            // s passem a nevyzvednutým dnem se nekreslí nic (ternár char/null by tu při rozbalení spadl na NPE)
+            if (!ma && st.login()) continue;
+            char ch = ma ? FAJFKA : ZAMEK;
             int x = pol.x() - 224 + 26;
             sb.append(mezera(x)).append(ch).append(mezera(-x - 15));
         }
