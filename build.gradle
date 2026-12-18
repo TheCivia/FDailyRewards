@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.fretka46'
-version = '1.5.1'
+version = '1.5.1-26.4'
 
 repositories {
     mavenCentral()
