@@ -249,4 +249,36 @@ class RewardEngineTest {
         Env e = Fixtures.env(at(2026, 10, 10, 12, 0));
         assertEquals(8, e.svc().evaluateFresh(p).missedCount());
     }
+
+    /** Zbytek měsíce musí vyjít přesně tak, jak by hráč dny opravdu vyzvedával. */
+    @Test
+    void dosazitelneDnyOdpovidajiSkutecnemuVyzvedavani() {
+        for (int zacatek : new int[]{1, 10, 20, 31}) for (int mel : new int[]{0, 3, 6}) {
+            Env e = Fixtures.env(at(2026, 10, 1, 12, 0));
+            for (int i = 0; i < mel; i++) {
+                ClaimState s = e.svc().evaluateFresh(p);
+                if (s.canClaimNow()) assertEquals(Reason.OK, e.svc().claim(p, s.nextDay()));
+                e.clock().advanceDays(1);
+            }
+            if (e.clock().instant().isBefore(at(2026, 10, zacatek, 12, 0).atZone(Fixtures.PRAGUE).toInstant())) e.clock().set(at(2026, 10, zacatek, 12, 0));
+            var cekano = e.svc().dosazitelneDny(p);
+            var opravdu = new java.util.ArrayList<Integer>();
+            while (e.time().month(e.clock().instant()).equals(YearMonth.of(2026, 10))) {
+                ClaimState s = e.svc().evaluateFresh(p);
+                if (s.canClaimNow()) {
+                    assertEquals(Reason.OK, e.svc().claim(p, s.nextDay()));
+                    opravdu.add(s.nextDay());
+                } else e.clock().advanceDays(1);
+            }
+            assertEquals(opravdu, cekano, "od " + zacatek + ". s " + mel + " dny předtím");
+            assertTrue(cekano.stream().noneMatch(e.svc().catalog()::isVip));
+        }
+    }
+
+    @Test
+    void auraZPrikazuDne() {
+        var d = new com.fretka46.fDailyRewards.Storage.DailyRewardDay(3, false, null, java.util.List.of("civiacore money give %player_name% 2500 -s",
+                "menyadmin give %player_name% aura 5", "civiacoreadmin discordlog daily Hráč dostal aura 99"), 2);
+        assertEquals(5, d.aura());
+    }
 }

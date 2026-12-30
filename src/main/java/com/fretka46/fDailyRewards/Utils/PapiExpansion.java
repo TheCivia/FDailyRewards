@@ -91,6 +91,9 @@ public class PapiExpansion extends PlaceholderExpansion {
             int left = monthDaysLeft(time);
             return left == 0 ? text("placeholders.today_text") : CzFormat.days(left);
         }
+        // kolik Aury hráč tento měsíc ještě stihne z denních odměn (propadlé dny a dny jen pro Login Pass se nepočítají)
+        if (key.equals("aura_zbyva")) return String.valueOf(svc.dosazitelneDny(uuid).stream().map(plugin.configManager()::getRewardForDay)
+                .filter(java.util.Objects::nonNull).mapToInt(DailyRewardDay::aura).sum());
         ClaimState s = svc.evaluate(uuid);
         switch (key) {
             case "claimed_day": return String.valueOf(s.lastClaimedDay());

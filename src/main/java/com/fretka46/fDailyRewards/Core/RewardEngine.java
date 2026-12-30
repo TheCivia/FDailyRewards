@@ -119,6 +119,27 @@ public final class RewardEngine {
         return skippedVip ? 2 : 1;
     }
 
+    /**
+     * Dny, které hráč do konce měsíce ještě stihne vyzvednout, když ode dneška přijde každý den (s čekáním za přeskočený VIP den).
+     * Počítá se stejnými pravidly jako skutečné vyzvednutí, takže propadlé dny v seznamu nejsou.
+     */
+    public static List<Integer> dosazitelneDny(RewardCatalog catalog, TimeService time, Instant now, Input in) {
+        List<Integer> out = new ArrayList<>();
+        Set<Integer> claimed = new TreeSet<>(in.claimedDays());
+        LocalDate last = in.lastClaimDate(), day = time.rewardDate(now);
+        YearMonth month = YearMonth.from(day);
+        while (YearMonth.from(day).equals(month)) {
+            ClaimState s = evaluate(catalog, time, time.startOf(day), new Input(claimed, last, in.pass()));
+            if (s.nextDay() == 0) break;
+            if (s.canClaimNow()) {
+                out.add(s.nextDay());
+                claimed.add(s.nextDay());
+                last = day; // VIP den jde vyzvednout hned po jiném, proto se tentýž den zkouší znovu
+            } else day = day.plusDays(1);
+        }
+        return out;
+    }
+
     /** Zameškané dny, které hráč smí dostat: nevyzvednuté, do dnešního dne včetně, VIP jen s Passem. */
     public static List<Integer> missedDays(RewardCatalog catalog, LocalDate today, Set<Integer> claimed, boolean pass) {
         int limit = Math.min(today.getDayOfMonth(), YearMonth.from(today).lengthOfMonth());
