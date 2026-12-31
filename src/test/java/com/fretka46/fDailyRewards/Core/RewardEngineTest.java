@@ -344,6 +344,21 @@ class RewardEngineTest {
         assertEquals(DayState.WAITING_TOMORROW, s.days().get(5));
     }
 
+    /** Tlačítko „Vyzvednout vše zpětně“: všechny prémiové dny naráz a dnešní běžný den zůstane. */
+    @Test
+    void bulkPremiumClaimKeepsTodaysRegularDay() {
+        Env e = Fixtures.env(at(2026, 12, 20, 13, 0));
+        assertEquals(Reason.VIP_ONLY, e.svc().claimMissedVip(p, null).reason());
+        e.pass().give(p, 1);
+        assertEquals(java.util.List.of(4, 7, 11, 14, 18), e.svc().evaluateFresh(p).missedVip());
+        var r = e.svc().claimMissedVip(p, null);
+        assertEquals(Reason.OK, r.reason());
+        assertEquals(java.util.List.of(4, 7, 11, 14, 18), r.days());        // 21 ještě nenastal
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        assertEquals(Reason.ALREADY_CLAIMED, e.svc().claimMissedVip(p, null).reason());
+        assertTrue(e.svc().evaluateFresh(p).missedVip().isEmpty());
+    }
+
     /** Zbytek měsíce musí vyjít přesně tak, jak by hráč dny opravdu vyzvedával. */
     @Test
     void dosazitelneDnyOdpovidajiSkutecnemuVyzvedavani() {

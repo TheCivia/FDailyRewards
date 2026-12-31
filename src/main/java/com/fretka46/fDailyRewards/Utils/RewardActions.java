@@ -66,6 +66,11 @@ public final class RewardActions {
      * @return {@code true} = předává se hned, {@code false} = vše zařazeno do fronty
      */
     public static boolean giveOrQueueMany(UUID uuid, List<Integer> days) {
+        return giveOrQueueMany(uuid, days, "unlock_done");
+    }
+
+    /** @param doneKey souhrnná zpráva po předání ({@code {count}} = počet dní) */
+    public static boolean giveOrQueueMany(UUID uuid, List<Integer> days, String doneKey) {
         Database db = FDailyRewards.get().database();
         if (Bukkit.getPlayer(uuid) == null) {
             for (int d : days) db.addPending(uuid, d);
@@ -73,23 +78,23 @@ public final class RewardActions {
         }
         if (days.size() == 1) {
             deliver(Bukkit.getPlayer(uuid), days.get(0), null);
-            sendUnlockDone(uuid, 1);
+            sendDone(uuid, doneKey, 1);
             return true;
         }
         schedule(uuid, days.size(),
                 (player, i) -> give(player, days.get(i), true, null),
                 i -> db.addPending(uuid, days.get(i)),
                 () -> {
-                    sendUnlockDone(uuid, days.size());
+                    sendDone(uuid, doneKey, days.size());
                     Player p = Bukkit.getPlayer(uuid);
                     if (p != null) playSound(p, "sound_claimed");
                 });
         return true;
     }
 
-    private static void sendUnlockDone(UUID uuid, int count) {
+    private static void sendDone(UUID uuid, String key, int count) {
         Player p = Bukkit.getPlayer(uuid);
-        if (p != null) Messages.sendTranslatedMessageTo(p, "unlock_done", "count", String.valueOf(count));
+        if (p != null) Messages.sendTranslatedMessageTo(p, key, "count", String.valueOf(count));
     }
 
     public static void deliver(Player player, int day, String messageKey) {
