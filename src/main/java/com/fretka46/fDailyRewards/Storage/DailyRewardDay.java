@@ -14,4 +14,16 @@ public record DailyRewardDay(int day, boolean vip, DailyRewardItem item, List<St
     public DailyRewardDay {
         commands = commands == null ? List.of() : List.copyOf(commands);
     }
+
+    private static final java.util.regex.Pattern AURA = java.util.regex.Pattern.compile("^menyadmin give(?:silent)? \\S+ aura (\\d+)\\b");
+
+    /** Kolik Aury den dá, podle příkazů. */
+    public int aura() {
+        int n = 0;
+        for (String c : commands) {
+            var m = AURA.matcher(c.strip());
+            if (m.find()) n += Integer.parseInt(m.group(1));
+        }
+        return n;
+    }
 }

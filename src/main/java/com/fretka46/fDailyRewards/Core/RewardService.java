@@ -41,6 +41,7 @@ public final class RewardService {
     private final Map<UUID, Cached<ClaimState>> cache = new ConcurrentHashMap<>();
     private final Map<UUID, Cached<PassService.Info>> passCache = new ConcurrentHashMap<>();
     private final Map<UUID, Cached<Boolean>> loginCache = new ConcurrentHashMap<>();
+    private final Map<UUID, Cached<List<Integer>>> dosazitelneCache = new ConcurrentHashMap<>();
 
     /**
      * @param monthSeen zavolá se s měsícem odměn před každým vyhodnocením (plugin podle něj přepne soubor odměn
@@ -96,8 +97,21 @@ public final class RewardService {
         Instant now = time.now();
         YearMonth month = time.month(now);
         monthSeen.accept(month);
-        var input = new RewardEngine.Input(db.claimedDays(uuid, month), db.lastCooldownClaim(uuid), pass.isActive(uuid));
-        return RewardEngine.evaluate(catalog.get(), time, now, input);
+        return RewardEngine.evaluate(catalog.get(), time, now, input(uuid, month));
+    }
+
+    private RewardEngine.Input input(UUID uuid, YearMonth month) {
+        return new RewardEngine.Input(db.claimedDays(uuid, month), db.lastCooldownClaim(uuid), pass.isActive(uuid));
+    }
+
+    /** Dny, které hráč tento měsíc ještě stihne vyzvednout, s krátkou cache (viz {@link RewardEngine#dosazitelneDny}). */
+    public List<Integer> dosazitelneDny(UUID uuid) {
+        return cached(dosazitelneCache, uuid, u -> {
+            Instant now = time.now();
+            YearMonth month = time.month(now);
+            monthSeen.accept(month);
+            return RewardEngine.dosazitelneDny(catalog.get(), time, now, input(u, month));
+        });
     }
 
     /** Login Pass s krátkou cache (placeholdery {@code vip_*}). */
@@ -114,12 +128,14 @@ public final class RewardService {
         cache.remove(uuid);
         passCache.remove(uuid);
         loginCache.remove(uuid);
+        dosazitelneCache.remove(uuid);
     }
 
     public void invalidateAll() {
         cache.clear();
         passCache.clear();
         loginCache.clear();
+        dosazitelneCache.clear();
     }
 
     /** Běžné vyzvednutí hráčem bez brány proti altům. Při {@link Reason#OK} je den už zapsaný (zdroj claim). */
