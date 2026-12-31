@@ -3,6 +3,16 @@
 Update pluginu denních odměn pro TheCivia (základ: zdroj od fretka46, viz `../FDailyRewards-original-src`).
 Zadání: `../zadani-2-fdailyrewards.md`. Paper 26.3, Java 25.
 
+## Změny v 1.5.3 (prémiové dny s Login Passem hned)
+
+| Oblast | Změna |
+|---|---|
+| Uplynulé prémiové dny | Když běžný den na řadě čeká na zítřek, hráči s Login Passem se nabídne nejstarší uplynulý prémiový den. Dřív ho běžný den blokoval, takže Pass koupený na konci měsíce prémiové dny nestihl. |
+| Vyzvednout vše zpětně | Tlačítko v dialogu, jen s aktivním Login Passem a aspoň 2 uplynulými nevyzvednutými prémiovými dny. Vydá jen prémiové dny (zdroj `unlock`), dnešní běžné vyzvednutí zůstane. Brána proti altům platí. Souhrnná zpráva `premium_claimed`. |
+| Hromadné předání | `bulk_skip_command_prefixes` nově vynechává i `civiacoreadmin zprava daily` a `civiacore bossbarmsg`. |
+| `giftnext` | Beze změny dává nejstarší zameškaný den (`ClaimState.oldestDay`). |
+| Zůstává | Prémiový den, který je sám na řadě a vyzvedne se jednotlivě, dál zabere dnešní běžné vyzvednutí. |
+
 ## Co je nového
 
 | Oblast | Změna |
