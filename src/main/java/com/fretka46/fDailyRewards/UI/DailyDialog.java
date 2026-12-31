@@ -273,13 +273,18 @@ public final class DailyDialog implements Listener {
             return "budouci";
         }
 
-        /** Nejdřívější datum dne: den N nejdřív N. v měsíci a před ním všechny dosažitelné dny po jednom za den. */
+        /**
+         * Nejdřívější datum dne: den N nejdřív N. v měsíci a před ním běžné dny po jednom za den. Dny Login Passu
+         * na běžné dny nečekají (s passem jdou vyzvednout hned, jakmile nastanou).
+         */
         LocalDate nejdriv(int den) {
-            int k = claim.canClaimNow() ? 0 : 1;
-            for (int d = Math.max(1, claim.nextDay()); d < den; d++)
-                if (!claim.claimedDays().contains(d) && !(vip(d) && !login) && cm.getRewardForDay(d) != null) k++;
-            LocalDate a = claim.rewardDate().plusDays(k);
             LocalDate b = claim.rewardDate().withDayOfMonth(Math.min(den, claim.monthLength()));
+            if (vip(den)) return b.isBefore(claim.rewardDate()) ? claim.rewardDate() : b;
+            int prvni = claim.oldestDay();
+            int k = claim.canClaimNow() && claim.nextDay() == prvni && !vip(prvni) ? 0 : 1;
+            for (int d = Math.max(1, prvni); d < den; d++)
+                if (!claim.claimedDays().contains(d) && !vip(d) && cm.getRewardForDay(d) != null) k++;
+            LocalDate a = claim.rewardDate().plusDays(k);
             return a.isAfter(b) ? a : b;
         }
     }

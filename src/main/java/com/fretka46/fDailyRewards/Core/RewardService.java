@@ -173,16 +173,18 @@ public final class RewardService {
 
     /**
      * Další den k vyzvednutí podle {@link #evaluateFresh}, bez cooldownu. V režimu {@link GiftMode#CATCHUP} jen den,
-     * který už kalendářně nastal (zameškaný); {@link GiftMode#ANY} dá i den dopředu.
+     * který už kalendářně nastal (zameškaný); {@link GiftMode#ANY} dá i den dopředu. Dává vždy nejstarší den
+     * ({@code oldestDay}), i když si hráč s Passem může sám předběhnout na VIP den.
      */
     public GiftResult reserveNextGift(UUID uuid, GiftMode mode) {
         ClaimState s = evaluateFresh(uuid);
-        if (s.nextDay() == 0) return new GiftResult(0, s.reason());
-        if (mode == GiftMode.CATCHUP && s.nextDay() > s.rewardDate().getDayOfMonth()) return new GiftResult(0, Reason.NOT_YET);
-        if (!db.tryInsertClaim(uuid, YearMonth.from(s.rewardDate()), s.rewardDate(), s.nextDay(), Source.GIFT))
+        int day = s.oldestDay();
+        if (day == 0) return new GiftResult(0, s.reason());
+        if (mode == GiftMode.CATCHUP && day > s.rewardDate().getDayOfMonth()) return new GiftResult(0, Reason.NOT_YET);
+        if (!db.tryInsertClaim(uuid, YearMonth.from(s.rewardDate()), s.rewardDate(), day, Source.GIFT))
             return new GiftResult(0, Reason.ALREADY_CLAIMED);
         invalidate(uuid);
-        return new GiftResult(s.nextDay(), Reason.OK);
+        return new GiftResult(day, Reason.OK);
     }
 
     /** Konkrétní den jako dárek. {@link Reason#OK} = zapsáno. */

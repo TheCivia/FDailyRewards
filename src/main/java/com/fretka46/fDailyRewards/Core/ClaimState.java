@@ -21,7 +21,9 @@ public record ClaimState(
         int lastClaimedDay,
         boolean claimedToday,
         int missedCount,
-        Instant nextAvailableAt) {
+        Instant nextAvailableAt,
+        /** nejnižší dosažitelný nevyzvednutý den; od {@code nextDay} se liší, jen když se předbíhá na prémiový den */
+        int oldestDay) {
 
     public enum DayState {
         CLAIMED, CLAIMABLE, WAITING_TOMORROW, WAITING_2_DAYS, LOCKED_VIP, FUTURE, SKIPPED_VIP_NOW_CLAIMABLE

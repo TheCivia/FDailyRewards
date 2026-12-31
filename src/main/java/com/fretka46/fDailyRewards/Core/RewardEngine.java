@@ -25,6 +25,8 @@ import java.util.TreeSet;
  *       {@code claim}, ne z {@code gift}/{@code unlock}).</li>
  *   <li>Hráč bez Passu čeká o den déle, když by mu předcházel (přeskočený) VIP den.</li>
  *   <li>VIP den s Passem jde vyzvednout kdykoliv (cooldown se na něj nevztahuje).</li>
+ *   <li>Když běžný den na řadě čeká na zítřek, hráč s Passem mezitím vyzvedne uplynulé VIP dny od nejstaršího
+ *       (Pass koupený na konci měsíce by jinak VIP dny nestihl).</li>
  *   <li>Den nelze vyzvednout před kalendářním dnem odměn (den 12 nejdřív 12.) ani nad délku měsíce.</li>
  * </ul>
  */
@@ -88,6 +90,19 @@ public final class RewardEngine {
             }
         }
 
+        // běžný den čeká na zítřek: s Passem jde zatím vyzvednout nejstarší uplynulý VIP den
+        int oldestDay = nextDay;
+        int oldestWait = waitDays;
+        if (pass && waitDays > 0) {
+            int vip = missedVip(catalog, today, claimed);
+            if (vip > 0) {
+                nextDay = vip;
+                canClaim = true;
+                reason = Reason.OK;
+                availableAt = null;
+            }
+        }
+
         Map<Integer, DayState> days = new LinkedHashMap<>();
         int maxClaimed = sorted.isEmpty() ? 0 : sorted.last();
         for (var e : catalog.days().entrySet()) {
@@ -96,18 +111,27 @@ public final class RewardEngine {
             if (claimed.contains(d)) s = DayState.CLAIMED;
             else if (e.getValue() && !pass) s = DayState.LOCKED_VIP;
             else if (d == nextDay) {
-                if (canClaim) s = (e.getValue() && maxClaimed > d) ? DayState.SKIPPED_VIP_NOW_CLAIMABLE : DayState.CLAIMABLE;
-                else if (waitDays == 1) s = DayState.WAITING_TOMORROW;
-                else if (waitDays == 2) s = DayState.WAITING_2_DAYS;
-                else s = DayState.FUTURE;
-            } else s = DayState.FUTURE;
+                if (canClaim) s = (e.getValue() && (maxClaimed > d || d != oldestDay)) ? DayState.SKIPPED_VIP_NOW_CLAIMABLE : DayState.CLAIMABLE;
+                else s = waiting(waitDays);
+            } else if (d == oldestDay) s = waiting(oldestWait);
+            else s = DayState.FUTURE;
             days.put(d, s);
         }
 
         boolean claimedToday = in.lastClaimDate() != null && in.lastClaimDate().equals(today);
         int missed = missedDays(catalog, today, claimed, pass).size();
         return new ClaimState(today, len, pass, nextDay, canClaim, reason, Collections.unmodifiableMap(days), claimed,
-                maxClaimed, claimedToday, missed, availableAt);
+                maxClaimed, claimedToday, missed, availableAt, oldestDay);
+    }
+
+    private static DayState waiting(int days) {
+        return days == 1 ? DayState.WAITING_TOMORROW : days == 2 ? DayState.WAITING_2_DAYS : DayState.FUTURE;
+    }
+
+    /** Nejstarší nevyzvednutý VIP den do dneška včetně, 0 = žádný. */
+    private static int missedVip(RewardCatalog catalog, LocalDate today, Set<Integer> claimed) {
+        for (int d : missedDays(catalog, today, claimed, true)) if (catalog.isVip(d)) return d;
+        return 0;
     }
 
     /**

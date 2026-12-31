@@ -94,6 +94,9 @@ class RewardEngineTest {
         }
         // den 4 je VIP: jde hned
         assertEquals(Reason.OK, e.svc().claim(p, 4));
+        // 13.10.: běžný den 5 čeká na zítřek, uplynulé VIP dny 7 a 11 jdou hned
+        assertEquals(Reason.OK, e.svc().claim(p, 7));
+        assertEquals(Reason.OK, e.svc().claim(p, 11));
         ClaimState s = e.svc().evaluateFresh(p);
         assertEquals(5, s.nextDay());
         assertFalse(s.canClaimNow());
@@ -248,5 +251,96 @@ class RewardEngineTest {
     void missedCountMatchesUnlock() {
         Env e = Fixtures.env(at(2026, 10, 10, 12, 0));
         assertEquals(8, e.svc().evaluateFresh(p).missedCount());
+    }
+
+    // ------------------------------------------------------------ prémiové dny s Passem hned (1.5.3)
+
+    /** Hráči 31. 12. 2026: den 1 vyzvednutý, pak koupený Pass. Do resetu musí stihnout všech 8 prémiových dní. */
+    @Test
+    void passBoughtOnLastDayGivesAllPremiumDaysToday() {
+        Env e = Fixtures.env(at(2026, 12, 31, 13, 0));
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        assertFalse(e.svc().evaluateFresh(p).canClaimNow());
+        e.pass().give(p, 1);
+        ClaimState s = e.svc().evaluateFresh(p);
+        assertEquals(DayState.WAITING_TOMORROW, s.days().get(2));
+        assertEquals(DayState.SKIPPED_VIP_NOW_CLAIMABLE, s.days().get(4));
+        assertEquals(DayState.FUTURE, s.days().get(7));
+        assertNull(s.nextAvailableAt());
+        assertEquals(Reason.PREVIOUS_NOT_CLAIMED, e.svc().claim(p, 2));
+        for (int d : Fixtures.VIP_DAYS) {
+            s = e.svc().evaluateFresh(p);
+            assertEquals(d, s.nextDay());
+            assertEquals(2, s.oldestDay());
+            assertTrue(s.canClaimNow());
+            assertEquals(Reason.OK, e.svc().claim(p, d));
+        }
+        s = e.svc().evaluateFresh(p);
+        assertEquals(2, s.nextDay());
+        assertFalse(s.canClaimNow());
+        assertEquals(Reason.ALREADY_CLAIMED_TODAY, s.reason());
+        assertEquals(DayState.WAITING_TOMORROW, s.days().get(2));
+    }
+
+    /** Dokud jde vyzvednout běžný den, má přednost, aby o něj hráč nepřišel. */
+    @Test
+    void regularDayGoesFirstThenPremiumDays() {
+        Env e = Fixtures.env(at(2026, 10, 12, 12, 0));
+        e.pass().give(p, 1);
+        assertEquals(1, e.svc().evaluateFresh(p).nextDay());
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        for (int d : new int[]{4, 7, 11}) assertEquals(Reason.OK, e.svc().claim(p, d));
+        ClaimState s = e.svc().evaluateFresh(p);
+        assertEquals(2, s.nextDay());                               // 14 ještě nenastal
+        assertFalse(s.canClaimNow());
+        assertEquals(Reason.NOT_YET, e.svc().claim(p, 14));
+        e.clock().advanceDays(1);
+        assertEquals(Reason.OK, e.svc().claim(p, 2));
+    }
+
+    @Test
+    void premiumDayOpensAtResetNotAtMidnight() {
+        Env e = Fixtures.env(at(2026, 10, 6, 12, 0));
+        e.pass().give(p, 1);
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        assertEquals(Reason.OK, e.svc().claim(p, 4));
+        e.clock().set(at(2026, 10, 7, 4, 14));
+        assertFalse(e.svc().evaluateFresh(p).canClaimNow());
+        e.clock().set(at(2026, 10, 7, 4, 15));
+        assertEquals(Reason.OK, e.svc().claim(p, 2));
+        assertEquals(7, e.svc().evaluateFresh(p).nextDay());
+        assertTrue(e.svc().evaluateFresh(p).canClaimNow());
+    }
+
+    @Test
+    void withoutPassNothingJumpsAhead() {
+        Env e = Fixtures.env(at(2026, 12, 31, 13, 0));
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        ClaimState s = e.svc().evaluateFresh(p);
+        assertEquals(2, s.nextDay());
+        assertFalse(s.canClaimNow());
+        assertEquals(Reason.VIP_ONLY, e.svc().claim(p, 4));
+    }
+
+    @Test
+    void giftNextStillGivesOldestDayToPassHolder() {
+        Env e = Fixtures.env(at(2026, 10, 12, 12, 0));
+        e.pass().give(p, 1);
+        assertEquals(Reason.OK, e.svc().claim(p, 1));
+        assertEquals(4, e.svc().evaluateFresh(p).nextDay());
+        assertEquals(2, e.svc().reserveNextGift(p, GiftMode.CATCHUP).day());
+    }
+
+    /** Beze změny: prémiový den, který je sám na řadě, dál zabere dnešní běžné vyzvednutí. */
+    @Test
+    void premiumDayInOrderStillUsesTodaysClaim() {
+        Env e = Fixtures.env(at(2026, 10, 12, 12, 0));
+        e.pass().give(p, 1);
+        for (int d = 1; d <= 3; d++) e.db().tryInsertClaim(p, YearMonth.of(2026, 10), LocalDate.of(2026, 10, d), d, com.fretka46.fDailyRewards.Storage.Database.Source.CLAIM);
+        assertEquals(Reason.OK, e.svc().claim(p, 4));
+        ClaimState s = e.svc().evaluateFresh(p);
+        assertEquals(7, s.nextDay());
+        assertEquals(5, s.oldestDay());
+        assertEquals(DayState.WAITING_TOMORROW, s.days().get(5));
     }
 }
