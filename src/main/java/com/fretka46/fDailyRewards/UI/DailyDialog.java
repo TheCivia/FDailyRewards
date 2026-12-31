@@ -7,6 +7,7 @@ import com.fretka46.fDailyRewards.Core.ClaimState.DayState;
 import com.fretka46.fDailyRewards.Core.ClaimState.Reason;
 import com.fretka46.fDailyRewards.Core.Nabidka;
 import com.fretka46.fDailyRewards.Core.PassService;
+import com.fretka46.fDailyRewards.Core.RewardService;
 import com.fretka46.fDailyRewards.FDailyRewards;
 import com.fretka46.fDailyRewards.Storage.ConfigManager;
 import com.fretka46.fDailyRewards.Storage.DailyRewardDay;
@@ -191,6 +192,7 @@ public final class DailyDialog implements Listener {
             }
             case "hlavni", "mesic" -> open(p, cil, null);
             case "vyzvednout" -> vyzvednout(p);
+            case "vse" -> vyzvednoutVse(p);
             case "detail/login", "detail/premium" -> {
                 String pass = cil.substring(7);
                 Analytika.track(p, "daily.detail", "predmet", pass, "zdroj", zd);
@@ -245,6 +247,46 @@ public final class DailyDialog implements Listener {
         Analytika.track(p, "daily.claim", "hodnota", den, "okno", "dialog", "zdroj", zdroje.getOrDefault(p.getUniqueId(), "prikaz"));
         RewardActions.deliver(p, den, null);
         open(p, "hlavni", null);
+    }
+
+    /** Všechny uplynulé dny Login Passu najednou; dnešní běžné vyzvednutí hráči zůstane. */
+    private void vyzvednoutVse(Player p) {
+        RewardService.BulkClaim v;
+        AntiAlt.Context gate;
+        try {
+            gate = AntiAltGate.context(p);
+            v = plugin.rewards().claimMissedVip(p.getUniqueId(), gate);
+        } catch (Database.DbException ex) {
+            Log.severe("Hromadné vyzvednutí pro " + p.getName() + " selhalo: " + ex.getMessage());
+            Messages.sendMessage(p, "<#ff002e>Chyba databáze, zkus to prosím za chvíli.");
+            return;
+        }
+        Reason r = v.reason();
+        if (r == Reason.IP_LIMIT || r == Reason.PLAYTIME) {
+            p.closeDialog();
+            AntiAltGate.deny(p, r, gate);
+            return;
+        }
+        if (r != Reason.OK) {
+            Messages.sendTranslatedMessageTo(p, MenuListener.messageKey(r));
+            RewardActions.playSound(p, "sound_denied");
+            return;
+        }
+        Log.info("Hromadné vyzvednutí: " + p.getName() + ", dny Login Passu " + v.days());
+        for (int den : v.days())
+            Analytika.track(p, "daily.claim", "hodnota", den, "okno", "dialog-vse", "zdroj", zdroje.getOrDefault(p.getUniqueId(), "prikaz"));
+        RewardActions.giveOrQueueMany(p.getUniqueId(), v.days(), "premium_claimed");
+        open(p, "hlavni", null);
+    }
+
+    /** Tlačítko „Vyzvednout vše zpětně“, když hráči s Login Passem chybí aspoň dva uplynulé prémiové dny. */
+    private void pridejVse(Stav st, List<ActionButton> tl) {
+        int n = st.claim().missedVip().size();
+        if (n < 2) return;
+        tl.add(ActionButton.builder(zlate(t("tl.vse", "Vyzvednout vše zpětně")))
+                .tooltip(mm(t("tl.vse-tip", "Vydá najednou všechny uplynulé<newline>prémiové dny (<#ffaa00>{n}</#ffaa00>). Připrav si<newline>volné místo v inventáři.")
+                        .replace("{n}", String.valueOf(n))))
+                .width(TLACITKO).action(nav("vse")).build());
     }
 
     // ------------------------------------------------------------ stav hráče
@@ -343,6 +385,7 @@ public final class DailyDialog implements Listener {
         } else {
             tl.add(ActionButton.builder(mm(dalsiOdmena(st))).width(TLACITKO).build());
         }
+        pridejVse(st, tl);
         tl.add(tlacitko(t("tl.mesic", "Celý měsíc"), nav("mesic")));
         tl.add(tlacitkoNabidky(st));
         tl.add(tlacitko(t("tl.zavrit", "Zavřít"), nav("zavrit")));
@@ -730,6 +773,7 @@ public final class DailyDialog implements Listener {
             tl.add(ActionButton.builder(zlate(t("tl.vyzvednout", "Vyzvednout den {den}").replace("{den}", String.valueOf(st.claim().nextDay()))))
                     .width(TLACITKO).action(nav("vyzvednout")).build());
         else tl.add(ActionButton.builder(mm(dalsiOdmena(st))).width(TLACITKO).build());
+        pridejVse(st, tl);
         tl.add(tlacitko(t("tl.zpet", "Zpět"), nav("hlavni")));
         return dialog(t("titulek.mesic", "Celý měsíc"), radky, tl, 2);
     }

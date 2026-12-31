@@ -158,6 +158,34 @@ public final class RewardService {
         return Reason.OK;
     }
 
+    /** Výsledek hromadného vyzvednutí VIP dní; {@code days} jsou zapsané a mají se předat. */
+    public record BulkClaim(Reason reason, List<Integer> days) {}
+
+    /**
+     * Všechny uplynulé VIP dny najednou (tlačítko „Vyzvednout vše zpětně“). Zapisují se jako {@code unlock}, takže
+     * nezaberou dnešní běžné vyzvednutí. Brána proti altům platí stejně jako u {@link #claim}.
+     */
+    public BulkClaim claimMissedVip(UUID uuid, AntiAlt.Context ctx) {
+        ClaimState s = evaluateFresh(uuid);
+        if (!s.pass()) return new BulkClaim(Reason.VIP_ONLY, List.of());
+        if (s.missedVip().isEmpty()) return new BulkClaim(Reason.ALREADY_CLAIMED, List.of());
+        AntiAlt.Settings gate = ctx == null || ctx.bypass() ? AntiAlt.Settings.OFF : antiAlt();
+        if (gate.playtimeOn() && ctx.playedMinutes() < gate.minPlaytimeMinutes()) return new BulkClaim(Reason.PLAYTIME, List.of());
+        String ipHash = gate.ipLimitOn() ? ctx.ipHash() : null;
+        boolean reserved = false;
+        if (ipHash != null) {
+            Database.IpReservation res = db.tryReserveIpClaim(ipHash, s.rewardDate(), uuid, gate.maxAccountsPerIp());
+            if (res == Database.IpReservation.FULL) return new BulkClaim(Reason.IP_LIMIT, List.of());
+            reserved = res == Database.IpReservation.NEW;
+        }
+        List<Integer> done = new ArrayList<>();
+        for (int d : s.missedVip())
+            if (db.tryInsertClaim(uuid, YearMonth.from(s.rewardDate()), s.rewardDate(), d, Source.UNLOCK)) done.add(d);
+        if (done.isEmpty() && reserved) db.releaseIpClaim(ipHash, s.rewardDate(), uuid);
+        invalidate(uuid);
+        return new BulkClaim(done.isEmpty() ? Reason.ALREADY_CLAIMED : Reason.OK, done);
+    }
+
     /**
      * Zda by brána hráče teď odmítla (bez zápisu). Pro připomínky: hráči, kterého brána blokuje, se nepřipomíná.
      * {@code null} = brána by nezasáhla.

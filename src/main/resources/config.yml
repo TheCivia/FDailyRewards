@@ -135,6 +135,8 @@ bulk_skip_command_prefixes:
   - "discordsrv broadcast"
   - "cmi ctext"
   - "cmi bossbarmsg"
+  - "civiacoreadmin zprava daily"
+  - "civiacore bossbarmsg"
 
 # Jak dlouho (ms) se drží vyhodnocený stav hráče pro PlaceholderAPI (menu volá placeholdery velmi často)
 placeholder_cache_millis: 5000
@@ -168,6 +170,7 @@ sound_menu: "thecivia:thecivia.sound.29"
 # Zprávy (prefix se přidá automaticky). {day} / {count} se nahradí.
 non_functional_vip_only: "Tato položka je pouze pro hráče s <#ff002e>Login Passem<gray>!"
 gift_received: "Byla ti věnována odměna za den <#ff002e>{day}<gray>!"
+premium_claimed: "<click:run_command:'/daily'><hover:show_text:'<white>倃</white> <#F4EBDD><bold>Denní odměny</bold><newline><newline><#F4EBDD>Prémiové dny z Login Passu máš<newline><#F4EBDD>vyzvednuté. Co se nevešlo do<newline><#F4EBDD>inventáře, hledej v poště<newline><#F4EBDD>nebo na zemi u sebe.<newline><newline><white>仾</white> <#a8a8a8>· <#00bfff>Otevřít odměny'><!shadow><white>倎</white></!shadow> <#F4EBDD>Vyzvednuto prémiových dní: <#ffaa00>{count}<#F4EBDD>. <!shadow><white>仾</white></!shadow> <#a8a8a8>·</#a8a8a8> <#00bfff>Otevřít odměny</hover></click>"
 unlock_done: "Odemčeno dní: <#ff002e>{count}<gray>."
 gifts_received: "Byly ti doručeny odměny za dny <#ff002e>{days}<gray>!"
 

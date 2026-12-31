@@ -2,6 +2,7 @@ package com.fretka46.fDailyRewards.Core;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -23,7 +24,9 @@ public record ClaimState(
         int missedCount,
         Instant nextAvailableAt,
         /** nejnižší dosažitelný nevyzvednutý den; od {@code nextDay} se liší, jen když se předbíhá na prémiový den */
-        int oldestDay) {
+        int oldestDay,
+        /** uplynulé nevyzvednuté VIP dny, které hráč s Passem smí dostat hned (bez Passu prázdné) */
+        List<Integer> missedVip) {
 
     public enum DayState {
         CLAIMED, CLAIMABLE, WAITING_TOMORROW, WAITING_2_DAYS, LOCKED_VIP, FUTURE, SKIPPED_VIP_NOW_CLAIMABLE

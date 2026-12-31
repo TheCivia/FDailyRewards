@@ -93,14 +93,13 @@ public final class RewardEngine {
         // běžný den čeká na zítřek: s Passem jde zatím vyzvednout nejstarší uplynulý VIP den
         int oldestDay = nextDay;
         int oldestWait = waitDays;
-        if (pass && waitDays > 0) {
-            int vip = missedVip(catalog, today, claimed);
-            if (vip > 0) {
-                nextDay = vip;
-                canClaim = true;
-                reason = Reason.OK;
-                availableAt = null;
-            }
+        List<Integer> missedVip = pass
+                ? missedDays(catalog, today, claimed, true).stream().filter(catalog::isVip).toList() : List.of();
+        if (waitDays > 0 && !missedVip.isEmpty()) {
+            nextDay = missedVip.getFirst();
+            canClaim = true;
+            reason = Reason.OK;
+            availableAt = null;
         }
 
         Map<Integer, DayState> days = new LinkedHashMap<>();
@@ -121,17 +120,11 @@ public final class RewardEngine {
         boolean claimedToday = in.lastClaimDate() != null && in.lastClaimDate().equals(today);
         int missed = missedDays(catalog, today, claimed, pass).size();
         return new ClaimState(today, len, pass, nextDay, canClaim, reason, Collections.unmodifiableMap(days), claimed,
-                maxClaimed, claimedToday, missed, availableAt, oldestDay);
+                maxClaimed, claimedToday, missed, availableAt, oldestDay, missedVip);
     }
 
     private static DayState waiting(int days) {
         return days == 1 ? DayState.WAITING_TOMORROW : days == 2 ? DayState.WAITING_2_DAYS : DayState.FUTURE;
-    }
-
-    /** Nejstarší nevyzvednutý VIP den do dneška včetně, 0 = žádný. */
-    private static int missedVip(RewardCatalog catalog, LocalDate today, Set<Integer> claimed) {
-        for (int d : missedDays(catalog, today, claimed, true)) if (catalog.isVip(d)) return d;
-        return 0;
     }
 
     /**
